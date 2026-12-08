@@ -1,8 +1,8 @@
-package app.utl.proyecto_mundial_2026.Service;
+package app.utl.proyecto_mundial_2026.service;
 
-import app.utl.proyecto_mundial_2026.DTO.SeleccionDTO;
-import app.utl.proyecto_mundial_2026.Entities.SeleccionEntity;
-import app.utl.proyecto_mundial_2026.Repository.SeleccionRepository;
+import app.utl.proyecto_mundial_2026.dto.SeleccionDTO;
+import app.utl.proyecto_mundial_2026.entity.SeleccionEntity;
+import app.utl.proyecto_mundial_2026.repository.SeleccionRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

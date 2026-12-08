@@ -1,9 +1,9 @@
-package app.utl.proyecto_mundial_2026.Service;
+package app.utl.proyecto_mundial_2026.service;
 
-import app.utl.proyecto_mundial_2026.DTO.ReporteMedicoDTO;
-import app.utl.proyecto_mundial_2026.Entities.ReporteMedicoEntity;
-import app.utl.proyecto_mundial_2026.Repository.ReporteMedicoRepository;
-import app.utl.proyecto_mundial_2026.Repository.JugadorRepository;
+import app.utl.proyecto_mundial_2026.dto.ReporteMedicoDTO;
+import app.utl.proyecto_mundial_2026.entity.ReporteMedicoEntity;
+import app.utl.proyecto_mundial_2026.repository.ReporteMedicoRepository;
+import app.utl.proyecto_mundial_2026.repository.JugadorRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

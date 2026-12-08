@@ -1,4 +1,4 @@
-package app.utl.proyecto_mundial_2026.Excepciones;
+package app.utl.proyecto_mundial_2026.excepciones;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;

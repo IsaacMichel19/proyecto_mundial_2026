@@ -1,7 +1,7 @@
-package app.utl.proyecto_mundial_2026.Controller;
+package app.utl.proyecto_mundial_2026.controller;
 
-import app.utl.proyecto_mundial_2026.DTO.SeleccionDTO;
-import app.utl.proyecto_mundial_2026.Service.SeleccionService;
+import app.utl.proyecto_mundial_2026.dto.EntrenadorDTO;
+import app.utl.proyecto_mundial_2026.service.EntrenadorService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,19 +16,19 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/selecciones")
-public class SeleccionController {
+@RequestMapping("/api/entrenadores")
+public class EntrenadorController {
 
-    private final SeleccionService service;
+    private final EntrenadorService service;
 
-    public SeleccionController(SeleccionService service) {
+    public EntrenadorController(EntrenadorService service) {
         this.service = service;
     }
 
     @PostMapping
-    public ResponseEntity<String> crear(@RequestBody SeleccionDTO dto) {
+    public ResponseEntity<String> crear(@RequestBody EntrenadorDTO dto) {
         service.crear(dto);
-        return ResponseEntity.ok("Selección registrada correctamente");
+        return ResponseEntity.ok("Entrenador registrado correctamente");
     }
 
     @GetMapping
@@ -37,14 +37,14 @@ public class SeleccionController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<String> actualizar(@PathVariable int id, @RequestBody SeleccionDTO dto) {
+    public ResponseEntity<String> actualizar(@PathVariable int id, @RequestBody EntrenadorDTO dto) {
         service.actualizar(id, dto);
-        return ResponseEntity.ok("Selección actualizada correctamente");
+        return ResponseEntity.ok("Entrenador actualizado correctamente");
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<String> eliminar(@PathVariable int id) {
         service.eliminar(id);
-        return ResponseEntity.ok("Selección eliminada correctamente");
+        return ResponseEntity.ok("Entrenador eliminado correctamente");
     }
 }

@@ -1,4 +1,4 @@
-package app.utl.proyecto_mundial_2026.Entities;
+package app.utl.proyecto_mundial_2026.entity;
 
 public class SeleccionEntity {
     private Integer idSeleccion;

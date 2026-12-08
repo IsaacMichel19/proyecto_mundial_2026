@@ -1,4 +1,4 @@
-package app.utl.proyecto_mundial_2026.DTO;
+package app.utl.proyecto_mundial_2026.dto;
 
 public class EntrenadorDTO {
     private Integer idEntrenador;

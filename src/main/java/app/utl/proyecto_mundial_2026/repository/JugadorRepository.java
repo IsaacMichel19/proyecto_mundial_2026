@@ -1,6 +1,6 @@
-package app.utl.proyecto_mundial_2026.Repository;
+package app.utl.proyecto_mundial_2026.repository;
 
-import app.utl.proyecto_mundial_2026.Entities.JugadorEntity;
+import app.utl.proyecto_mundial_2026.entity.JugadorEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 

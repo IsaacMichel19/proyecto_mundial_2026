@@ -1,9 +1,9 @@
-package app.utl.proyecto_mundial_2026.Service;
+package app.utl.proyecto_mundial_2026.service;
 
-import app.utl.proyecto_mundial_2026.DTO.JugadorDTO;
-import app.utl.proyecto_mundial_2026.Entities.JugadorEntity;
-import app.utl.proyecto_mundial_2026.Repository.JugadorRepository;
-import app.utl.proyecto_mundial_2026.Repository.SeleccionRepository;
+import app.utl.proyecto_mundial_2026.dto.JugadorDTO;
+import app.utl.proyecto_mundial_2026.entity.JugadorEntity;
+import app.utl.proyecto_mundial_2026.repository.JugadorRepository;
+import app.utl.proyecto_mundial_2026.repository.SeleccionRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

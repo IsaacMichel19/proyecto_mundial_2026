@@ -1,7 +1,7 @@
-package app.utl.proyecto_mundial_2026.Controller;
+package app.utl.proyecto_mundial_2026.controller;
 
-import app.utl.proyecto_mundial_2026.DTO.ReporteMedicoDTO;
-import app.utl.proyecto_mundial_2026.Service.ReporteMedicoService;
+import app.utl.proyecto_mundial_2026.dto.ReporteMedicoDTO;
+import app.utl.proyecto_mundial_2026.service.ReporteMedicoService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
