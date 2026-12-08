@@ -27,9 +27,7 @@ public class JugadorRepository {
     }
 
     public List<Map<String, Object>> listar() {
-        return jdbcTemplate.queryForList(
-                "CALL sp_listar_jugadores()"
-        );
+        return jdbcTemplate.queryForList("CALL sp_listar_jugadores()");
     }
 
     public void actualizar(JugadorEntity entity) {
@@ -44,58 +42,25 @@ public class JugadorRepository {
     }
 
     public void eliminar(int idJugador) {
-        jdbcTemplate.update(
-                "CALL sp_eliminar_jugador(?)",
-                idJugador
-        );
+        jdbcTemplate.update("CALL sp_eliminar_jugador(?)", idJugador);
     }
 
-    // Comprueba si existe un jugador.
     public boolean existePorId(int id) {
-        Integer total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM jugador WHERE id_jugador = ?",
-                Integer.class,
-                id
-        );
-
+        Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM jugador WHERE id_jugador = ?", Integer.class, id);
         return total != null && total > 0;
     }
 
-    // Evita repetir el nombre dentro de una misma selección.
-    public boolean existeNombreEnSeleccion(
-            String nombre,
-            int idSeleccion,
-            int excluirId
-    ) {
+    public boolean existeNombreEnSeleccion(String nombre, int seleccion, Integer excluirId) {
         Integer total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM jugador " +
-                        "WHERE LOWER(nombre) = LOWER(?) " +
-                        "AND id_seleccion = ? AND id_jugador <> ?",
-                Integer.class,
-                nombre,
-                idSeleccion,
-                excluirId
-        );
-
+                "SELECT COUNT(*) FROM jugador WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_seleccion = ? AND (? IS NULL OR id_jugador <> ?)",
+                Integer.class, nombre, seleccion, excluirId, excluirId);
         return total != null && total > 0;
     }
 
-    // El dorsal debe ser único dentro de la misma selección.
-    public boolean existeDorsalEnSeleccion(
-            int dorsal,
-            int idSeleccion,
-            int excluirId
-    ) {
+    public boolean existeDorsalEnSeleccion(int dorsal, int seleccion, Integer excluirId) {
         Integer total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM jugador " +
-                        "WHERE dorsal = ? " +
-                        "AND id_seleccion = ? AND id_jugador <> ?",
-                Integer.class,
-                dorsal,
-                idSeleccion,
-                excluirId
-        );
-
+                "SELECT COUNT(*) FROM jugador WHERE dorsal = ? AND id_seleccion = ? AND (? IS NULL OR id_jugador <> ?)",
+                Integer.class, dorsal, seleccion, excluirId, excluirId);
         return total != null && total > 0;
     }
 }

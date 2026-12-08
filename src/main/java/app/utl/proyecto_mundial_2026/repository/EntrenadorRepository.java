@@ -26,9 +26,7 @@ public class EntrenadorRepository {
     }
 
     public List<Map<String, Object>> listar() {
-        return jdbcTemplate.queryForList(
-                "CALL sp_listar_entrenadores()"
-        );
+        return jdbcTemplate.queryForList("CALL sp_listar_entrenadores()");
     }
 
     public void actualizar(EntrenadorEntity entity) {
@@ -42,39 +40,18 @@ public class EntrenadorRepository {
     }
 
     public void eliminar(int idEntrenador) {
-        jdbcTemplate.update(
-                "CALL sp_eliminar_entrenador(?)",
-                idEntrenador
-        );
+        jdbcTemplate.update("CALL sp_eliminar_entrenador(?)", idEntrenador);
     }
 
-    // Comprueba si existe un entrenador.
     public boolean existePorId(int id) {
-        Integer total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM entrenador WHERE id_entrenador = ?",
-                Integer.class,
-                id
-        );
-
+        Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM entrenador WHERE id_entrenador = ?", Integer.class, id);
         return total != null && total > 0;
     }
 
-    // Evita repetir el mismo entrenador en una selección.
-    public boolean existeNombreEnSeleccion(
-            String nombre,
-            int idSeleccion,
-            int excluirId
-    ) {
+    public boolean existeNombreEnSeleccion(String nombre, int seleccion, Integer excluirId) {
         Integer total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM entrenador " +
-                        "WHERE LOWER(nombre) = LOWER(?) " +
-                        "AND id_seleccion = ? AND id_entrenador <> ?",
-                Integer.class,
-                nombre,
-                idSeleccion,
-                excluirId
-        );
-
+                "SELECT COUNT(*) FROM entrenador WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_seleccion = ? AND (? IS NULL OR id_entrenador <> ?)",
+                Integer.class, nombre, seleccion, excluirId, excluirId);
         return total != null && total > 0;
     }
 }

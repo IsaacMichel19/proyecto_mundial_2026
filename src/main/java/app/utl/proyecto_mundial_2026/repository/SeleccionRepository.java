@@ -27,9 +27,7 @@ public class SeleccionRepository {
     }
 
     public List<Map<String, Object>> listar() {
-        return jdbcTemplate.queryForList(
-                "CALL sp_listar_selecciones()"
-        );
+        return jdbcTemplate.queryForList("CALL sp_listar_selecciones()");
     }
 
     public void actualizar(SeleccionEntity entity) {
@@ -44,34 +42,22 @@ public class SeleccionRepository {
     }
 
     public void eliminar(int idSeleccion) {
-        jdbcTemplate.update(
-                "CALL sp_eliminar_seleccion(?)",
-                idSeleccion
-        );
+        jdbcTemplate.update("CALL sp_eliminar_seleccion(?)", idSeleccion);
     }
 
-    // Comprueba si existe una selección con ese ID.
     public boolean existePorId(int id) {
-        Integer total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM seleccion WHERE id_seleccion = ?",
-                Integer.class,
-                id
-        );
-
+        Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM seleccion WHERE id_seleccion = ?", Integer.class, id);
         return total != null && total > 0;
     }
 
-    // Comprueba si el nombre ya pertenece a otra selección.
-    // Al actualizar, excluye el ID de la selección actual.
-    public boolean existeNombre(String nombre, int excluirId) {
+    public boolean existeNombre(String nombre, Integer excluirId) {
         Integer total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM seleccion " +
-                        "WHERE LOWER(nombre) = LOWER(?) AND id_seleccion <> ?",
-                Integer.class,
-                nombre,
-                excluirId
-        );
-
+                "SELECT COUNT(*) FROM seleccion WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND (? IS NULL OR id_seleccion <> ?)",
+                Integer.class, nombre, excluirId, excluirId);
         return total != null && total > 0;
+    }
+
+    public String obtenerEstado(int id) {
+        return jdbcTemplate.queryForObject("SELECT estado_torneo FROM seleccion WHERE id_seleccion = ?", String.class, id);
     }
 }
