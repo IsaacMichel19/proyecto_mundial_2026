@@ -1,9 +1,11 @@
+
 package app.utl.proyecto_mundial_2026.service;
 
 import app.utl.proyecto_mundial_2026.dto.SeleccionDTO;
 import app.utl.proyecto_mundial_2026.entity.SeleccionEntity;
 import app.utl.proyecto_mundial_2026.repository.SeleccionRepository;
 import org.springframework.stereotype.Service;
+import app.utl.proyecto_mundial_2026.exception.ResourceNotFoundException;
 
 import java.util.List;
 import java.util.Map;
@@ -13,42 +15,35 @@ public class SeleccionService {
 
     private final SeleccionRepository repository;
 
+    // Inyección de dependencias mediante constructor.
     public SeleccionService(SeleccionRepository repository) {
         this.repository = repository;
     }
 
-    // Crear una selección.
+    // Registrar una selección después de validar sus datos.
     public void crear(SeleccionDTO dto) {
-
         validarDTO(dto);
-
-        // Evitar selecciones con el mismo nombre.
-        if (repository.existeNombre(dto.getNombre().trim(), 0)) {
-            throw new IllegalArgumentException(
-                    "Ya existe una selección con ese nombre"
-            );
-        }
+        validarRelacionesYDuplicados(dto, null);
 
         SeleccionEntity entity = new SeleccionEntity(
                 null,
                 dto.getNombre().trim(),
                 dto.getConfederacion().trim(),
                 dto.getRankingFifa(),
-                dto.getEstadoTorneo() == null ||
-                        dto.getEstadoTorneo().isBlank()
-                        ? "Clasificado a 16vos"
-                        : dto.getEstadoTorneo().trim()
+                dto.getEstadoTorneo() != null
+                        ? dto.getEstadoTorneo().trim()
+                        : "Clasificado a 16vos"
         );
 
         repository.crear(entity);
     }
 
-    // Listar todas las selecciones.
+    // Consultar todas las selecciones.
     public List<Map<String, Object>> listar() {
         return repository.listar();
     }
 
-    // Actualizar una selección.
+    // Actualizar una selección existente.
     public void actualizar(int id, SeleccionDTO dto) {
 
         if (id <= 0) {
@@ -57,37 +52,24 @@ public class SeleccionService {
             );
         }
 
-        // Comprobar que la selección exista.
-        if (!repository.existePorId(id)) {
-            throw new IllegalArgumentException(
-                    "No existe una selección con ese ID"
-            );
-        }
-
+        verificarExistencia(id);
         validarDTO(dto);
-
-        // Excluir el ID actual para no detectarlo como duplicado.
-        if (repository.existeNombre(dto.getNombre().trim(), id)) {
-            throw new IllegalArgumentException(
-                    "Ya existe otra selección con ese nombre"
-            );
-        }
+        validarRelacionesYDuplicados(dto, id);
 
         SeleccionEntity entity = new SeleccionEntity(
                 id,
                 dto.getNombre().trim(),
                 dto.getConfederacion().trim(),
                 dto.getRankingFifa(),
-                dto.getEstadoTorneo() == null ||
-                        dto.getEstadoTorneo().isBlank()
-                        ? "Clasificado a 16vos"
-                        : dto.getEstadoTorneo().trim()
+                dto.getEstadoTorneo() != null
+                        ? dto.getEstadoTorneo().trim()
+                        : repository.obtenerEstado(id)
         );
 
         repository.actualizar(entity);
     }
 
-    // Eliminar una selección.
+    // Eliminar una selección por su ID.
     public void eliminar(int id) {
 
         if (id <= 0) {
@@ -96,16 +78,11 @@ public class SeleccionService {
             );
         }
 
-        if (!repository.existePorId(id)) {
-            throw new IllegalArgumentException(
-                    "No existe una selección con ese ID"
-            );
-        }
-
+        verificarExistencia(id);
         repository.eliminar(id);
     }
 
-    // Validar los datos recibidos.
+    // Validar los datos de la selección.
     private void validarDTO(SeleccionDTO dto) {
 
         if (dto == null) {
@@ -115,9 +92,7 @@ public class SeleccionService {
         }
 
         // Validar nombre.
-        if (dto.getNombre() == null ||
-                dto.getNombre().isBlank()) {
-
+        if (dto.getNombre() == null || dto.getNombre().isBlank()) {
             throw new IllegalArgumentException(
                     "El nombre de la selección es obligatorio"
             );
@@ -127,13 +102,7 @@ public class SeleccionService {
 
         if (!nombre.matches("^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$")) {
             throw new IllegalArgumentException(
-                    "El nombre solamente puede contener letras, espacios y guiones"
-            );
-        }
-
-        if (nombre.length() > 100) {
-            throw new IllegalArgumentException(
-                    "El nombre no puede superar los 100 caracteres"
+                    "El nombre de la selección debe contener solamente letras"
             );
         }
 
@@ -150,32 +119,27 @@ public class SeleccionService {
 
         if (!confederacion.matches("^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$")) {
             throw new IllegalArgumentException(
-                    "La confederación solamente puede contener letras"
-            );
-        }
-
-        if (confederacion.length() > 50) {
-            throw new IllegalArgumentException(
-                    "La confederación no puede superar los 50 caracteres"
+                    "La confederación debe contener solamente letras"
             );
         }
 
         // Validar ranking FIFA.
-        if (dto.getRankingFifa() == null ||
-                dto.getRankingFifa() <= 0) {
-
+        if (dto.getRankingFifa() == null || dto.getRankingFifa() <= 0) {
             throw new IllegalArgumentException(
                     "El ranking FIFA debe ser mayor a 0"
             );
         }
+    }
 
-        // Validar estado del torneo.
-        if (dto.getEstadoTorneo() != null &&
-                dto.getEstadoTorneo().length() > 60) {
+    private void verificarExistencia(int id) {
+        if (!repository.existePorId(id)) {
+            throw new ResourceNotFoundException("No existe el registro con ID " + id);
+        }
+    }
 
-            throw new IllegalArgumentException(
-                    "El estado del torneo no puede superar los 60 caracteres"
-            );
+    private void validarRelacionesYDuplicados(SeleccionDTO dto, Integer excluirId) {
+        if (repository.existeNombre(dto.getNombre().trim(), excluirId)) {
+            throw new IllegalArgumentException("Ya existe una selección con ese nombre");
         }
     }
 }

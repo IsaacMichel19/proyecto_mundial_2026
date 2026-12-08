@@ -1,3 +1,4 @@
+
 package app.utl.proyecto_mundial_2026.service;
 
 import app.utl.proyecto_mundial_2026.dto.EntrenadorDTO;
@@ -5,6 +6,7 @@ import app.utl.proyecto_mundial_2026.entity.EntrenadorEntity;
 import app.utl.proyecto_mundial_2026.repository.EntrenadorRepository;
 import app.utl.proyecto_mundial_2026.repository.SeleccionRepository;
 import org.springframework.stereotype.Service;
+import app.utl.proyecto_mundial_2026.exception.ResourceNotFoundException;
 
 import java.util.List;
 import java.util.Map;
@@ -15,36 +17,16 @@ public class EntrenadorService {
     private final EntrenadorRepository repository;
     private final SeleccionRepository seleccionRepository;
 
-    public EntrenadorService(
-            EntrenadorRepository repository,
-            SeleccionRepository seleccionRepository
-    ) {
+    // Inyección de dependencias mediante constructor.
+    public EntrenadorService(EntrenadorRepository repository, SeleccionRepository seleccionRepository) {
         this.repository = repository;
         this.seleccionRepository = seleccionRepository;
     }
 
-    // Crear un entrenador.
+    // Registrar un entrenador después de validar sus datos.
     public void crear(EntrenadorDTO dto) {
-
         validarDTO(dto);
-
-        // Comprobar que exista la selección.
-        if (!seleccionRepository.existePorId(dto.getIdSeleccion())) {
-            throw new IllegalArgumentException(
-                    "La selección indicada no existe"
-            );
-        }
-
-        // Evitar entrenadores con el mismo nombre en la misma selección.
-        if (repository.existeNombreEnSeleccion(
-                dto.getNombre().trim(),
-                dto.getIdSeleccion(),
-                0
-        )) {
-            throw new IllegalArgumentException(
-                    "Ya existe un entrenador con ese nombre en esta selección"
-            );
-        }
+        validarRelacionesYDuplicados(dto, null);
 
         EntrenadorEntity entity = new EntrenadorEntity(
                 null,
@@ -56,12 +38,12 @@ public class EntrenadorService {
         repository.crear(entity);
     }
 
-    // Listar entrenadores.
+    // Consultar todos los entrenadores.
     public List<Map<String, Object>> listar() {
         return repository.listar();
     }
 
-    // Actualizar un entrenador.
+    // Actualizar un entrenador existente.
     public void actualizar(int id, EntrenadorDTO dto) {
 
         if (id <= 0) {
@@ -70,30 +52,9 @@ public class EntrenadorService {
             );
         }
 
-        if (!repository.existePorId(id)) {
-            throw new IllegalArgumentException(
-                    "No existe un entrenador con ese ID"
-            );
-        }
-
+        verificarExistencia(id);
         validarDTO(dto);
-
-        if (!seleccionRepository.existePorId(dto.getIdSeleccion())) {
-            throw new IllegalArgumentException(
-                    "La selección indicada no existe"
-            );
-        }
-
-        // Excluir el ID actual para evitar falsos duplicados.
-        if (repository.existeNombreEnSeleccion(
-                dto.getNombre().trim(),
-                dto.getIdSeleccion(),
-                id
-        )) {
-            throw new IllegalArgumentException(
-                    "Ya existe otro entrenador con ese nombre en esta selección"
-            );
-        }
+        validarRelacionesYDuplicados(dto, id);
 
         EntrenadorEntity entity = new EntrenadorEntity(
                 id,
@@ -105,7 +66,7 @@ public class EntrenadorService {
         repository.actualizar(entity);
     }
 
-    // Eliminar un entrenador.
+    // Eliminar un entrenador por su ID.
     public void eliminar(int id) {
 
         if (id <= 0) {
@@ -114,16 +75,11 @@ public class EntrenadorService {
             );
         }
 
-        if (!repository.existePorId(id)) {
-            throw new IllegalArgumentException(
-                    "No existe un entrenador con ese ID"
-            );
-        }
-
+        verificarExistencia(id);
         repository.eliminar(id);
     }
 
-    // Validar los datos del entrenador.
+    // Validar que los datos del entrenador sean correctos.
     private void validarDTO(EntrenadorDTO dto) {
 
         if (dto == null) {
@@ -133,9 +89,7 @@ public class EntrenadorService {
         }
 
         // Validar nombre.
-        if (dto.getNombre() == null ||
-                dto.getNombre().isBlank()) {
-
+        if (dto.getNombre() == null || dto.getNombre().isBlank()) {
             throw new IllegalArgumentException(
                     "El nombre del entrenador es obligatorio"
             );
@@ -145,20 +99,12 @@ public class EntrenadorService {
 
         if (!nombre.matches("^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$")) {
             throw new IllegalArgumentException(
-                    "El nombre solamente puede contener letras"
-            );
-        }
-
-        if (nombre.length() > 120) {
-            throw new IllegalArgumentException(
-                    "El nombre no puede superar los 120 caracteres"
+                    "El nombre del entrenador debe contener solamente letras"
             );
         }
 
         // Validar rol.
-        if (dto.getRol() == null ||
-                dto.getRol().isBlank()) {
-
+        if (dto.getRol() == null || dto.getRol().isBlank()) {
             throw new IllegalArgumentException(
                     "El rol del entrenador es obligatorio"
             );
@@ -166,35 +112,32 @@ public class EntrenadorService {
 
         String rol = dto.getRol().trim();
 
-        String[] rolesPermitidos = {
-                "Director Técnico",
-                "Entrenador de porteros",
-                "Preparador físico",
-                "Auxiliar técnico"
-        };
-
-        boolean rolValido = false;
-
-        for (String permitido : rolesPermitidos) {
-            if (rol.equalsIgnoreCase(permitido)) {
-                rolValido = true;
-                break;
-            }
-        }
-
-        if (!rolValido) {
+        if (!rol.matches("^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$")) {
             throw new IllegalArgumentException(
-                    "El rol debe ser Director Técnico, Entrenador de porteros, Preparador físico o Auxiliar técnico"
+                    "El rol debe contener solamente letras"
             );
         }
 
-        // Validar selección.
-        if (dto.getIdSeleccion() == null ||
-                dto.getIdSeleccion() <= 0) {
-
+        // Validar que exista una selección relacionada.
+        if (dto.getIdSeleccion() == null || dto.getIdSeleccion() <= 0) {
             throw new IllegalArgumentException(
                     "El ID de selección debe ser mayor a 0"
             );
+        }
+    }
+
+    private void verificarExistencia(int id) {
+        if (!repository.existePorId(id)) {
+            throw new ResourceNotFoundException("No existe el registro con ID " + id);
+        }
+    }
+
+    private void validarRelacionesYDuplicados(EntrenadorDTO dto, Integer excluirId) {
+        if (!seleccionRepository.existePorId(dto.getIdSeleccion())) {
+            throw new IllegalArgumentException("La selección indicada no existe");
+        }
+        if (repository.existeNombreEnSeleccion(dto.getNombre().trim(), dto.getIdSeleccion(), excluirId)) {
+            throw new IllegalArgumentException("Ya existe un entrenador con ese nombre en esta selección");
         }
     }
 }

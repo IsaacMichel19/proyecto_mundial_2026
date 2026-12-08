@@ -1,3 +1,4 @@
+
 package app.utl.proyecto_mundial_2026.service;
 
 import app.utl.proyecto_mundial_2026.dto.JugadorDTO;
@@ -5,6 +6,7 @@ import app.utl.proyecto_mundial_2026.entity.JugadorEntity;
 import app.utl.proyecto_mundial_2026.repository.JugadorRepository;
 import app.utl.proyecto_mundial_2026.repository.SeleccionRepository;
 import org.springframework.stereotype.Service;
+import app.utl.proyecto_mundial_2026.exception.ResourceNotFoundException;
 
 import java.util.List;
 import java.util.Map;
@@ -15,47 +17,16 @@ public class JugadorService {
     private final JugadorRepository repository;
     private final SeleccionRepository seleccionRepository;
 
-    public JugadorService(
-            JugadorRepository repository,
-            SeleccionRepository seleccionRepository
-    ) {
+    // Inyección de dependencias mediante constructor.
+    public JugadorService(JugadorRepository repository, SeleccionRepository seleccionRepository) {
         this.repository = repository;
         this.seleccionRepository = seleccionRepository;
     }
 
-    // Crear un jugador.
+    // Registrar un jugador después de validar sus datos.
     public void crear(JugadorDTO dto) {
-
         validarDTO(dto);
-
-        // Comprobar que exista la selección.
-        if (!seleccionRepository.existePorId(dto.getIdSeleccion())) {
-            throw new IllegalArgumentException(
-                    "La selección indicada no existe"
-            );
-        }
-
-        // Evitar nombres repetidos dentro de una selección.
-        if (repository.existeNombreEnSeleccion(
-                dto.getNombre().trim(),
-                dto.getIdSeleccion(),
-                0
-        )) {
-            throw new IllegalArgumentException(
-                    "Ya existe un jugador con ese nombre en esta selección"
-            );
-        }
-
-        // Evitar dorsales repetidos dentro de una selección.
-        if (repository.existeDorsalEnSeleccion(
-                dto.getDorsal(),
-                dto.getIdSeleccion(),
-                0
-        )) {
-            throw new IllegalArgumentException(
-                    "Ese dorsal ya está ocupado en esta selección"
-            );
-        }
+        validarRelacionesYDuplicados(dto, null);
 
         JugadorEntity entity = new JugadorEntity(
                 null,
@@ -68,12 +39,12 @@ public class JugadorService {
         repository.crear(entity);
     }
 
-    // Listar jugadores.
+    // Consultar todos los jugadores.
     public List<Map<String, Object>> listar() {
         return repository.listar();
     }
 
-    // Actualizar un jugador.
+    // Actualizar un jugador existente.
     public void actualizar(int id, JugadorDTO dto) {
 
         if (id <= 0) {
@@ -82,40 +53,9 @@ public class JugadorService {
             );
         }
 
-        if (!repository.existePorId(id)) {
-            throw new IllegalArgumentException(
-                    "No existe un jugador con ese ID"
-            );
-        }
-
+        verificarExistencia(id);
         validarDTO(dto);
-
-        if (!seleccionRepository.existePorId(dto.getIdSeleccion())) {
-            throw new IllegalArgumentException(
-                    "La selección indicada no existe"
-            );
-        }
-
-        // Excluir el jugador actual de la búsqueda de duplicados.
-        if (repository.existeNombreEnSeleccion(
-                dto.getNombre().trim(),
-                dto.getIdSeleccion(),
-                id
-        )) {
-            throw new IllegalArgumentException(
-                    "Ya existe otro jugador con ese nombre en esta selección"
-            );
-        }
-
-        if (repository.existeDorsalEnSeleccion(
-                dto.getDorsal(),
-                dto.getIdSeleccion(),
-                id
-        )) {
-            throw new IllegalArgumentException(
-                    "Ese dorsal ya está ocupado en esta selección"
-            );
-        }
+        validarRelacionesYDuplicados(dto, id);
 
         JugadorEntity entity = new JugadorEntity(
                 id,
@@ -128,7 +68,7 @@ public class JugadorService {
         repository.actualizar(entity);
     }
 
-    // Eliminar un jugador.
+    // Eliminar un jugador por su ID.
     public void eliminar(int id) {
 
         if (id <= 0) {
@@ -137,16 +77,11 @@ public class JugadorService {
             );
         }
 
-        if (!repository.existePorId(id)) {
-            throw new IllegalArgumentException(
-                    "No existe un jugador con ese ID"
-            );
-        }
-
+        verificarExistencia(id);
         repository.eliminar(id);
     }
 
-    // Validar los datos del jugador.
+    // Validar los datos recibidos del jugador.
     private void validarDTO(JugadorDTO dto) {
 
         if (dto == null) {
@@ -156,9 +91,7 @@ public class JugadorService {
         }
 
         // Validar nombre.
-        if (dto.getNombre() == null ||
-                dto.getNombre().isBlank()) {
-
+        if (dto.getNombre() == null || dto.getNombre().isBlank()) {
             throw new IllegalArgumentException(
                     "El nombre del jugador es obligatorio"
             );
@@ -168,17 +101,11 @@ public class JugadorService {
 
         if (!nombre.matches("^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$")) {
             throw new IllegalArgumentException(
-                    "El nombre solamente puede contener letras"
+                    "El nombre del jugador debe contener solamente letras"
             );
         }
 
-        if (nombre.length() > 120) {
-            throw new IllegalArgumentException(
-                    "El nombre no puede superar los 120 caracteres"
-            );
-        }
-
-        // Validar dorsal.
+        // Validar dorsal entre 1 y 99.
         if (dto.getDorsal() == null ||
                 dto.getDorsal() < 1 ||
                 dto.getDorsal() > 99) {
@@ -189,9 +116,7 @@ public class JugadorService {
         }
 
         // Validar posición.
-        if (dto.getPosicion() == null ||
-                dto.getPosicion().isBlank()) {
-
+        if (dto.getPosicion() == null || dto.getPosicion().isBlank()) {
             throw new IllegalArgumentException(
                     "La posición del jugador es obligatoria"
             );
@@ -199,35 +124,35 @@ public class JugadorService {
 
         String posicion = dto.getPosicion().trim();
 
-        String[] posicionesPermitidas = {
-                "Portero",
-                "Defensa",
-                "Centrocampista",
-                "Delantero"
-        };
-
-        boolean posicionValida = false;
-
-        for (String permitida : posicionesPermitidas) {
-            if (posicion.equalsIgnoreCase(permitida)) {
-                posicionValida = true;
-                break;
-            }
-        }
-
-        if (!posicionValida) {
+        if (!posicion.matches("^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$")) {
             throw new IllegalArgumentException(
-                    "La posición debe ser Portero, Defensa, Centrocampista o Delantero"
+                    "La posición debe contener solamente letras"
             );
         }
 
-        // Validar ID de selección.
-        if (dto.getIdSeleccion() == null ||
-                dto.getIdSeleccion() <= 0) {
-
+        // Validar selección relacionada.
+        if (dto.getIdSeleccion() == null || dto.getIdSeleccion() <= 0) {
             throw new IllegalArgumentException(
                     "El ID de selección debe ser mayor a 0"
             );
+        }
+    }
+
+    private void verificarExistencia(int id) {
+        if (!repository.existePorId(id)) {
+            throw new ResourceNotFoundException("No existe el registro con ID " + id);
+        }
+    }
+
+    private void validarRelacionesYDuplicados(JugadorDTO dto, Integer excluirId) {
+        if (!seleccionRepository.existePorId(dto.getIdSeleccion())) {
+            throw new IllegalArgumentException("La selección indicada no existe");
+        }
+        if (repository.existeNombreEnSeleccion(dto.getNombre().trim(), dto.getIdSeleccion(), excluirId)) {
+            throw new IllegalArgumentException("Ya existe un jugador con ese nombre en esta selección");
+        }
+        if (repository.existeDorsalEnSeleccion(dto.getDorsal(), dto.getIdSeleccion(), excluirId)) {
+            throw new IllegalArgumentException("Ese dorsal ya está ocupado en esta selección");
         }
     }
 }
