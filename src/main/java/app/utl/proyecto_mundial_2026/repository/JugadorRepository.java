@@ -1,0 +1,66 @@
+package app.utl.proyecto_mundial_2026.repository;
+
+import app.utl.proyecto_mundial_2026.entity.JugadorEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Map;
+
+@Repository
+public class JugadorRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public JugadorRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public void crear(JugadorEntity entity) {
+        jdbcTemplate.update(
+                "CALL sp_crear_jugador(?, ?, ?, ?)",
+                entity.getNombre(),
+                entity.getDorsal(),
+                entity.getPosicion(),
+                entity.getIdSeleccion()
+        );
+    }
+
+    public List<Map<String, Object>> listar() {
+        return jdbcTemplate.queryForList("CALL sp_listar_jugadores()");
+    }
+
+    public void actualizar(JugadorEntity entity) {
+        jdbcTemplate.update(
+                "CALL sp_actualizar_jugador(?, ?, ?, ?, ?)",
+                entity.getIdJugador(),
+                entity.getNombre(),
+                entity.getDorsal(),
+                entity.getPosicion(),
+                entity.getIdSeleccion()
+        );
+    }
+
+    public void eliminar(int idJugador) {
+        jdbcTemplate.update("CALL sp_eliminar_jugador(?)", idJugador);
+    }
+
+    public boolean existePorId(int id) {
+        Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM jugador WHERE id_jugador = ?", Integer.class, id);
+        return total != null && total > 0;
+    }
+
+    public boolean existeNombreEnSeleccion(String nombre, int seleccion, Integer excluirId) {
+        Integer total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM jugador WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_seleccion = ? AND (? IS NULL OR id_jugador <> ?)",
+                Integer.class, nombre, seleccion, excluirId, excluirId);
+        return total != null && total > 0;
+    }
+
+    public boolean existeDorsalEnSeleccion(int dorsal, int seleccion, Integer excluirId) {
+        Integer total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM jugador WHERE dorsal = ? AND id_seleccion = ? AND (? IS NULL OR id_jugador <> ?)",
+                Integer.class, dorsal, seleccion, excluirId, excluirId);
+        return total != null && total > 0;
+    }
+}
