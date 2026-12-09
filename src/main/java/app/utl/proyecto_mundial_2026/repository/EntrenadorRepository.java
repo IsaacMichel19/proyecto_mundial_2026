@@ -1,0 +1,57 @@
+package app.utl.proyecto_mundial_2026.repository;
+
+import app.utl.proyecto_mundial_2026.entity.EntrenadorEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Map;
+
+@Repository
+public class EntrenadorRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public EntrenadorRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public void crear(EntrenadorEntity entity) {
+        jdbcTemplate.update(
+                "CALL sp_crear_entrenador(?, ?, ?)",
+                entity.getNombre(),
+                entity.getRol(),
+                entity.getIdSeleccion()
+        );
+    }
+
+    public List<Map<String, Object>> listar() {
+        return jdbcTemplate.queryForList("CALL sp_listar_entrenadores()");
+    }
+
+    public void actualizar(EntrenadorEntity entity) {
+        jdbcTemplate.update(
+                "CALL sp_actualizar_entrenador(?, ?, ?, ?)",
+                entity.getIdEntrenador(),
+                entity.getNombre(),
+                entity.getRol(),
+                entity.getIdSeleccion()
+        );
+    }
+
+    public void eliminar(int idEntrenador) {
+        jdbcTemplate.update("CALL sp_eliminar_entrenador(?)", idEntrenador);
+    }
+
+    public boolean existePorId(int id) {
+        Integer total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM entrenador WHERE id_entrenador = ?", Integer.class, id);
+        return total != null && total > 0;
+    }
+
+    public boolean existeNombreEnSeleccion(String nombre, int seleccion, Integer excluirId) {
+        Integer total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM entrenador WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_seleccion = ? AND (? IS NULL OR id_entrenador <> ?)",
+                Integer.class, nombre, seleccion, excluirId, excluirId);
+        return total != null && total > 0;
+    }
+}
